@@ -73,6 +73,10 @@ PURCHASE: Final[dict[str, Grant]] = {
     # A buyer brings a product the catalogue lacks as an alternative to a specification's material (2026-11-09, the
     # owner: «buyerga + button ham qoshamiz yangi tovarni qoshib ketaolishi uchun»).
     "product.create": "all",
+    # As a seller: changes products, and adds and changes a partner's group and industry (2026-11-30, the owner).
+    "product.update": "all",
+    "lookup.create": "all",
+    "lookup.update": "all",
     "cost.view": "all",
     "dashboard.view": "own",
     "report.view": "own",
