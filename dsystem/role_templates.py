@@ -44,6 +44,12 @@ SALES: Final[dict[str, str]] = {
     # the owner).
     **_staged("own", ("request",), "manufacture.view", "manufacture.create", "purchase.view", "purchase.create"),
     **_view("product", "packaging", "warehouse", "stock", "cost_adjustment", "uom", "price_list"),
+    # A seller adds and changes products wherever a product is picked or listed, and a partner's group and industry
+    # from their pickers (2026-11-30, the owner).
+    "product.create": "all",
+    "product.update": "all",
+    "lookup.create": "all",
+    "lookup.update": "all",
     "currency.view": "all",
     "dashboard.view": "own",
     "report.view": "own",
