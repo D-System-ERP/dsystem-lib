@@ -24,6 +24,7 @@ STAGES_BY_KIND: Final[dict[str, tuple[str, ...]]] = {
     "sale": ("offer", "order", "sale", "shipment", "invoice", "refund"),
     "purchase": ("request", "order", "purchase", "receipt", "refund"),
     "manufacture": ("request", "order", "production"),
+    "supply_request": ("offer", "order", "sale"),
 }
 
 STAGE_FILTERABLE_RESOURCES: Final[frozenset[str]] = frozenset(STAGES_BY_KIND)
@@ -38,6 +39,7 @@ RESOURCES: Final[tuple[str, ...]] = (
     "board",
     "task",
     "sale",
+    "supply_request",
     "purchase",
     "product",
     "packaging",
@@ -80,6 +82,7 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "report": ("view",),
     "audit": ("view",),
     "cost": ("view",),
+    "supply_request": ("create",),
     "settings": ("view", "update"),
 }
 
@@ -114,6 +117,7 @@ GROUPS: Final[list[dict]] = [
         "title": "SALES",
         "resources": [
             {"key": "sale", "label": "Sales"},
+            {"key": "supply_request", "label": "Shortage Requests"},
         ],
     },
     {

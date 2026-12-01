@@ -40,6 +40,7 @@ SALES: Final[dict[str, str]] = {
     # A seller runs the whole sale flow, a colleague's draft too (2026-11-05, the owner: «sales flow dagi hamma narsani
     # to'liq control»).
     **_full("sale"),
+    "supply_request.create": "all",
     # A seller asks production and the buyers for what a sale lacks, and sees only the requests they sent (2026-11-04,
     # the owner).
     **_staged("own", ("request",), "manufacture.view", "manufacture.create", "purchase.view", "purchase.create"),
