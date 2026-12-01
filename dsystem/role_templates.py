@@ -219,6 +219,10 @@ KTO: Final[dict[str, str]] = {
     **{f"product.{a}": "all" for a in ("view", "create", "update")},
     **{f"project.{a}": "all" for a in ("view", "update")},
     **_view("packaging", "uom", "stock", "notification"),
+    # The KTO adds units and changes them, as the specifications need (2026-12-01, the owner: «kto role dagi odam uom ni
+    # change qilaolishi va qosholishi kerak»).
+    "uom.create": "all",
+    "uom.update": "all",
     # The project's KTO picks one of the alternatives a buyer offers for a material, inside the purchase document
     # (2026-11-09, the owner): `own` reaches the documents that ask them (operations `attrs.reviewer_ids`).
     **_staged("own", ("request", "order", "purchase"), "purchase.view"),
