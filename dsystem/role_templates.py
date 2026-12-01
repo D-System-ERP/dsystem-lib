@@ -50,6 +50,10 @@ SALES: Final[dict[str, str]] = {
     "product.update": "all",
     "lookup.create": "all",
     "lookup.update": "all",
+    # A seller adds a sale contract and changes their own, and prints its number on the offer (2026-12-01, the owner:
+    # «sales manager rolida contract qosholishi va korolishi kerak»).
+    "contract.create": "all",
+    "contract.update": "own",
     "currency.view": "all",
     "dashboard.view": "own",
     "report.view": "own",
