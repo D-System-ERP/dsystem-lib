@@ -218,6 +218,10 @@ KTO: Final[dict[str, str]] = {
     **_full("bom"),
     **{f"product.{a}": "all" for a in ("view", "create", "update")},
     **{f"project.{a}": "all" for a in ("view", "update")},
+    # The KTO starts projects too, tenders and business processes alike (2026-12-07, the owner: «kto role da project
+    # qoshish ni permissionini ochish kerak»); the customer is picked from `/partners/options`, which `project.create`
+    # opens, so no partner grant comes with it.
+    "project.create": "all",
     **_view("packaging", "uom", "stock", "notification"),
     # The KTO adds units and changes them, as the specifications need (2026-12-01, the owner: «kto role dagi odam uom ni
     # change qilaolishi va qosholishi kerak»).
