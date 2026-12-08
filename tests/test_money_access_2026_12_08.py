@@ -123,3 +123,28 @@ async def test_middleware_reads_a_lowercase_scheme():
     scope = {"type": "http", "headers": [(b"authorization", f"bearer  {_token(None)}".encode())]}
     await HideMoneyMiddleware(app, SECRET)(scope, receive, lambda m: None)
     assert seen == {"sees": False, "body": {}}
+
+
+def test_export_leaves_out_money_columns():
+    from datetime import UTC, datetime
+
+    from dsystem.export.columns import MONEY, QUANTITY, Column
+    from dsystem.export.sheet import Sheet, shown_to_caller
+    from dsystem.money_access import _sees_money
+
+    sheet = Sheet(
+        title="t",
+        columns=[Column("name", 10), Column("price", 10, MONEY), Column("quantity", 10, QUANTITY)],
+        rows=[],
+        lang="ru",
+        zone=UTC,
+        generated_at=datetime.now(UTC),
+    )
+    assert len(shown_to_caller(sheet, [["a", 1, 2]]).columns) == 3
+    token = _sees_money.set(False)
+    try:
+        shown = shown_to_caller(sheet, [["a", 1, 2]])
+    finally:
+        _sees_money.reset(token)
+    assert [column.key for column in shown.columns] == ["name", "quantity"]
+    assert shown.rows == [["a", 2]]
