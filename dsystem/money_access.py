@@ -209,14 +209,21 @@ def strip_money(value: Any) -> Any:
 
 
 def _sent(item: Any) -> bool:
-    return item is None or _is_money(item)
+    return item is None or (isinstance(item, int) and not isinstance(item, bool)) or _is_money(item)
 
 
 Message = dict
 Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 
-_JSON = b"application/json"
+
+def _json(content_type: bytes | None, absent: bool) -> bool:
+    """A JSON body: any ``*/json`` or ``*+json`` type, in any case — and, for a request, none at all, which FastAPI
+    reads as JSON too."""
+    if not content_type:
+        return absent
+    kind = content_type.split(b";", 1)[0].strip().lower()
+    return kind.endswith(b"/json") or kind.endswith(b"+json")
 
 
 def _rewrite(body: bytes, change: Callable[[Any], Any]) -> bytes:
@@ -244,11 +251,11 @@ class HideMoneyMiddleware:
         self.jwt_algorithm = jwt_algorithm
 
     def _hides(self, scope: Message) -> bool:
-        auth = _header(scope, b"authorization") or b""
-        if not auth.startswith(b"Bearer "):
+        scheme, _, credentials = (_header(scope, b"authorization") or b"").decode("latin-1").strip().partition(" ")
+        if scheme.lower() != "bearer" or not credentials.strip():
             return False
         try:
-            payload = jwt.decode(auth[7:].decode("latin-1"), self.jwt_secret, algorithms=[self.jwt_algorithm])
+            payload = jwt.decode(credentials.strip(), self.jwt_secret, algorithms=[self.jwt_algorithm])
         except jwt.PyJWTError:
             return False
         return payload.get("type") == "access" and not holds_money(payload)
@@ -264,7 +271,7 @@ class HideMoneyMiddleware:
             _sees_money.reset(token)
 
     def _receive(self, scope: Message, receive: Receive) -> Receive:
-        if not (_header(scope, b"content-type") or b"").startswith(_JSON):
+        if not _json(_header(scope, b"content-type"), absent=True):
             return receive
         done = False
 
@@ -294,7 +301,7 @@ class HideMoneyMiddleware:
             nonlocal start
             if message["type"] == "http.response.start":
                 headers = dict(message.get("headers") or [])
-                if not (headers.get(b"content-type") or b"").startswith(_JSON):
+                if not _json(headers.get(b"content-type"), absent=False):
                     start = None
                     await send(message)
                     return

@@ -27,7 +27,7 @@ def test_without_money_nulls_money_and_keeps_counts_and_quantities():
 
 def test_strip_money_drops_sent_money_keys():
     sent = {"quantity": "2", "unit_price": None, "lines": [{"price": "5", "product_id": "x"}], "total": 3}
-    assert strip_money(sent) == {"quantity": "2", "lines": [{"product_id": "x"}], "total": 3}
+    assert strip_money(sent) == {"quantity": "2", "lines": [{"product_id": "x"}]}
 
 
 def test_holds_money_reads_the_view_scope():
@@ -100,3 +100,26 @@ async def test_middleware_passes_a_caller_with_price_view():
     assert received == {"unit_price": "5"}
     assert answered == {"price": "10.5", "quantity": "3", "total": 7}
     assert sees is True
+
+
+def test_strip_money_drops_integers_too():
+    assert strip_money({"unit_price": 5, "operations": [{"hour_rate": 1}], "name": "x"}) == {
+        "operations": [{}],
+        "name": "x",
+    }
+
+
+@pytest.mark.asyncio
+async def test_middleware_reads_a_lowercase_scheme():
+    seen: dict = {}
+
+    async def app(scope, receive, send):
+        seen["sees"] = sees_money()
+        seen["body"] = json.loads((await receive())["body"])
+
+    async def receive():
+        return {"type": "http.request", "body": b'{"price": "1"}', "more_body": False}
+
+    scope = {"type": "http", "headers": [(b"authorization", f"bearer  {_token(None)}".encode())]}
+    await HideMoneyMiddleware(app, SECRET)(scope, receive, lambda m: None)
+    assert seen == {"sees": False, "body": {}}
