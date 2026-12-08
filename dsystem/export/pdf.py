@@ -1,5 +1,4 @@
 import asyncio
-from dataclasses import replace
 from datetime import date, datetime, tzinfo
 from decimal import Decimal
 from pathlib import Path
@@ -7,7 +6,7 @@ from pathlib import Path
 from fpdf import FPDF
 
 from dsystem.export.columns import DATE, DAY, MONEY, QUANTITY, Column, column_heading, label
-from dsystem.export.sheet import Sheet, meta_text, title_text
+from dsystem.export.sheet import Sheet, meta_text, shown_to_caller, title_text
 
 PDF_MEDIA_TYPE = "application/pdf"
 FONTS_DIR = Path(__file__).resolve().parent / "fonts"
@@ -58,7 +57,7 @@ def register_fonts(pdf: FPDF) -> None:
 
 
 async def render_table_pdf(sheet: Sheet) -> bytes:
-    return await asyncio.to_thread(table_pdf, replace(sheet, rows=list(sheet.rows)))
+    return await asyncio.to_thread(table_pdf, shown_to_caller(sheet, list(sheet.rows)))
 
 
 def table_pdf(sheet: Sheet) -> bytes:

@@ -1,8 +1,9 @@
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, tzinfo
 
-from dsystem.export.columns import Column, label
+from dsystem.export.columns import MONEY, Column, label
+from dsystem.money_access import sees_money
 
 XLSX_ROW_LIMIT = 50_000
 PDF_ROW_LIMIT = 5_000
@@ -41,3 +42,15 @@ def meta_text(sheet: Sheet) -> str:
         limit = f"{sheet.row_limit:,}".replace(",", " ")
         text = f"{text} · {label('report.truncated', sheet.lang, {'limit': limit})}"
     return text
+
+
+def shown_to_caller(sheet: Sheet, rows: Sequence[Sequence]) -> Sheet:
+    """The sheet as the caller may read it: without its money columns for one without ``price.view``."""
+    if sees_money():
+        return replace(sheet, rows=rows)
+    kept = [index for index, column in enumerate(sheet.columns) if column.format != MONEY]
+    return replace(
+        sheet,
+        columns=[sheet.columns[index] for index in kept],
+        rows=[[row[index] for index in kept] for row in rows],
+    )

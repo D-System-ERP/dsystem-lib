@@ -53,6 +53,7 @@ RESOURCES: Final[tuple[str, ...]] = (
     "price_list",
     "bom",
     "cost",
+    "price",
     "manufacture",
     "transfer",
     "write_off",
@@ -84,6 +85,7 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "report": ("view",),
     "audit": ("view",),
     "cost": ("view",),
+    "price": ("view",),
     "supply_request": ("create",),
     "settings": ("view", "update"),
     "warehouse_task": ("view", "update"),
@@ -145,6 +147,7 @@ GROUPS: Final[list[dict]] = [
             {"key": "price_list", "label": "Price Lists"},
             {"key": "bom", "label": "Bills of Materials"},
             {"key": "cost", "label": "Cost and Purchase Prices"},
+            {"key": "price", "label": "Prices and Amounts"},
         ],
     },
     {

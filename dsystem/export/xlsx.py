@@ -1,6 +1,5 @@
 import asyncio
 import re
-from dataclasses import replace
 from datetime import date, datetime, tzinfo
 from decimal import Decimal
 from io import BytesIO
@@ -10,7 +9,7 @@ from xlsxwriter.utility import xl_col_to_name
 from xlsxwriter.worksheet import Worksheet
 
 from dsystem.export.columns import DAY, MONEY, QUANTITY, Column, column_heading, label
-from dsystem.export.sheet import Sheet, meta_text, title_text
+from dsystem.export.sheet import Sheet, meta_text, shown_to_caller, title_text
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -41,7 +40,7 @@ _MAX_TEXT_WIDTH = 60
 
 
 async def render_xlsx(sheet: Sheet) -> bytes:
-    return await asyncio.to_thread(workbook_bytes, replace(sheet, rows=list(sheet.rows)))
+    return await asyncio.to_thread(workbook_bytes, shown_to_caller(sheet, list(sheet.rows)))
 
 
 def workbook_bytes(sheet: Sheet) -> bytes:

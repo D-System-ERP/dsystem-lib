@@ -56,6 +56,7 @@ SALES: Final[dict[str, str]] = {
     "contract.create": "all",
     "contract.update": "own",
     "currency.view": "all",
+    "price.view": "all",
     "dashboard.view": "own",
     "report.view": "own",
     "lookup.view": "all",
@@ -83,6 +84,7 @@ PURCHASE: Final[dict[str, Grant]] = {
     "lookup.create": "all",
     "lookup.update": "all",
     "cost.view": "all",
+    "price.view": "all",
     "dashboard.view": "own",
     "report.view": "own",
     "lookup.view": "all",
@@ -145,6 +147,7 @@ ACCOUNTANT: Final[dict[str, Grant]] = {
     **_staged("all", ("invoice",), "sale.create", "sale.update"),
     "employee.view": "all",
     "cost.view": "all",
+    "price.view": "all",
     # An accountant adds and changes partners (2026-11-25, the owner).
     "partner.create": "all",
     "partner.update": "all",
@@ -216,7 +219,7 @@ LOADER: Final[dict[str, str]] = {
 # The people: employees, their payslips and debts, and the users they sign in as (2026-11-04, the owner).
 HR: Final[dict[str, str]] = {
     **_full("employee", "payslip", "employee_debt", "user"),
-    **_view("team", "role", "notification", "board", "task"),
+    **_view("team", "role", "notification", "board", "task", "price"),
     "task.create": "all",
     "task.update": "own",
     "dashboard.view": "own",
