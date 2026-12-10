@@ -135,3 +135,19 @@ def test_closed_header_carries_an_optional_partner_amount():
     assert closed.partner_amount == Decimal("106400")
     confirmed = validate_payload("document.confirmed", header)
     assert confirmed.partner_amount == Decimal("0")
+
+
+def test_project_events_carry_the_project_and_its_step_or_status():
+    from dsystem.events.schemas import ProjectStatusChangedV1, ProjectStepV1, contract_for
+
+    assert contract_for("project.step_done") is ProjectStepV1
+    assert contract_for("project.step_undone") is ProjectStepV1
+    assert contract_for("project.status_changed") is ProjectStatusChangedV1
+    step = ProjectStepV1.model_validate(
+        {"organization_id": str(uuid4()), "project_id": str(uuid4()), "step": "specification", "extra": 1}
+    )
+    assert step.step == "specification" and step.actor_id is None
+    status = ProjectStatusChangedV1.model_validate(
+        {"organization_id": str(uuid4()), "project_id": str(uuid4()), "status": "lost"}
+    )
+    assert status.previous_status is None

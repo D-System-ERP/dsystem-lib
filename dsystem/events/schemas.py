@@ -726,6 +726,27 @@ class FeedReadV1(EventPayload):
     at: datetime
 
 
+class ProjectStepV1(EventPayload):
+    """`project.step_done` / `project.step_undone` — crm: a step no document makes («Спецификация», «Чертежи») was
+    marked done or taken back (2026-12-10: operations holds the project's materials once its specification is done)."""
+
+    organization_id: UUID
+    project_id: UUID
+    step: str
+    actor_id: UUID | None = None
+
+
+class ProjectStatusChangedV1(EventPayload):
+    """`project.status_changed` — crm: a project moved to another status (lost / done / cancelled let its reserved
+    materials go)."""
+
+    organization_id: UUID
+    project_id: UUID
+    status: str
+    previous_status: str | None = None
+    kind: str | None = None
+
+
 CONTRACTS: dict[str, type[EventPayload]] = {
     "user.created": UserV1,
     "user.updated": UserV1,
@@ -791,6 +812,9 @@ CONTRACTS: dict[str, type[EventPayload]] = {
     "feed.item_updated": FeedChangedV1,
     "feed.item_removed": FeedChangedV1,
     "feed.read": FeedReadV1,
+    "project.step_done": ProjectStepV1,
+    "project.step_undone": ProjectStepV1,
+    "project.status_changed": ProjectStatusChangedV1,
 }
 
 
