@@ -94,6 +94,8 @@ PURCHASE: Final[dict[str, Grant]] = {
 WAREHOUSE: Final[dict[str, Grant]] = {
     "project.view": "own",
     **_full("warehouse", "stock", "cost_adjustment", "inventory_count", "transfer", "write_off"),
+    # «Задачи» and «Выдача материалов» are grants of their own (2026-12-10, gofur: a role could not switch them off).
+    **_full("warehouse_task", "material_release"),
     **_view(
         "partner",
         "sale",
@@ -191,7 +193,18 @@ PRODUCTION: Final[dict[str, Grant]] = {
 
 LOADER: Final[dict[str, str]] = {
     "project.view": "own",
-    **_view("sale", "purchase", "transfer", "product", "warehouse", "stock", "cost_adjustment", "notification", "task"),
+    **_view(
+        "sale",
+        "purchase",
+        "transfer",
+        "product",
+        "warehouse",
+        "warehouse_task",
+        "stock",
+        "cost_adjustment",
+        "notification",
+        "task",
+    ),
     "sale.update": "all",
     "purchase.update": "all",
     "transfer.update": "all",

@@ -44,7 +44,9 @@ RESOURCES: Final[tuple[str, ...]] = (
     "product",
     "packaging",
     "warehouse",
+    "warehouse_task",
     "stock",
+    "material_release",
     "cost_adjustment",
     "inventory_count",
     "uom",
@@ -84,6 +86,8 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "cost": ("view",),
     "supply_request": ("create",),
     "settings": ("view", "update"),
+    "warehouse_task": ("view", "update"),
+    "material_release": ("view", "update"),
 }
 
 
@@ -132,7 +136,9 @@ GROUPS: Final[list[dict]] = [
             {"key": "product", "label": "Products"},
             {"key": "packaging", "label": "Packagings"},
             {"key": "warehouse", "label": "Warehouses"},
+            {"key": "warehouse_task", "label": "Warehouse Tasks"},
             {"key": "stock", "label": "Stock"},
+            {"key": "material_release", "label": "Material Releases"},
             {"key": "cost_adjustment", "label": "Cost Adjustments"},
             {"key": "inventory_count", "label": "Inventory Counts"},
             {"key": "uom", "label": "Units of Measure"},

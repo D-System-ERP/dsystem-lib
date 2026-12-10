@@ -170,3 +170,15 @@ def test_expand_template_keeps_the_scope_of_a_staged_grant():
 def test_invoices_and_refunds_have_a_stage_of_their_own():
     assert STAGES_BY_KIND["sale"][-2:] == ("invoice", "refund")
     assert STAGES_BY_KIND["purchase"][-1] == "refund"
+
+
+def test_warehouse_tasks_and_material_releases_are_grants_of_their_own():
+    assert actions_for("warehouse_task") == ("view", "update")
+    assert actions_for("material_release") == ("view", "update")
+    warehouse = TEMPLATES["Warehouse"]
+    for resource in ("warehouse_task", "material_release"):
+        for action in actions_for(resource):
+            assert warehouse[f"{resource}.{action}"] == "all", (resource, action)
+    assert TEMPLATES["Loader"]["warehouse_task.view"] == "all"
+    seeing = {name for name, template in TEMPLATES.items() if template.get("material_release.view")}
+    assert seeing == {"Admin", "Warehouse"}
