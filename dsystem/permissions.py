@@ -31,8 +31,10 @@ STAGE_FILTERABLE_RESOURCES: Final[frozenset[str]] = frozenset(STAGES_BY_KIND)
 
 RESOURCES: Final[tuple[str, ...]] = (
     "partner",
+    "payment_term",
     "bank_account",
     "opportunity",
+    "opportunity_stage",
     "project",
     "activity",
     "notification",
@@ -42,6 +44,8 @@ RESOURCES: Final[tuple[str, ...]] = (
     "supply_request",
     "purchase",
     "product",
+    "tax",
+    "discount",
     "packaging",
     "warehouse",
     "warehouse_task",
@@ -71,6 +75,7 @@ RESOURCES: Final[tuple[str, ...]] = (
     "role",
     "legal_entity",
     "settings",
+    "ai_settings",
     "lookup",
     "audit",
 )
@@ -90,6 +95,9 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "settings": ("view", "update"),
     "warehouse_task": ("view", "update"),
     "material_release": ("view", "update"),
+    "tax": ("view", "update"),
+    "discount": ("view", "update"),
+    "ai_settings": ("view", "update"),
 }
 
 
@@ -110,8 +118,10 @@ GROUPS: Final[list[dict]] = [
         "title": "CRM",
         "resources": [
             {"key": "partner", "label": "Partners"},
+            {"key": "payment_term", "label": "Payment Terms"},
             {"key": "bank_account", "label": "Bank Accounts"},
             {"key": "opportunity", "label": "Opportunities"},
+            {"key": "opportunity_stage", "label": "Opportunity Stages"},
             {"key": "project", "label": "Projects"},
             {"key": "activity", "label": "Activities"},
             {"key": "notification", "label": "Notifications"},
@@ -136,6 +146,8 @@ GROUPS: Final[list[dict]] = [
         "title": "INVENTORY",
         "resources": [
             {"key": "product", "label": "Products"},
+            {"key": "tax", "label": "Taxes"},
+            {"key": "discount", "label": "Discounts"},
             {"key": "packaging", "label": "Packagings"},
             {"key": "warehouse", "label": "Warehouses"},
             {"key": "warehouse_task", "label": "Warehouse Tasks"},
@@ -190,6 +202,7 @@ GROUPS: Final[list[dict]] = [
             {"key": "role", "label": "Roles"},
             {"key": "legal_entity", "label": "Legal Entities"},
             {"key": "settings", "label": "Settings"},
+            {"key": "ai_settings", "label": "AI Settings"},
             {"key": "lookup", "label": "Lookups"},
             {"key": "audit", "label": "Audit"},
         ],

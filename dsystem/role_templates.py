@@ -55,6 +55,12 @@ SALES: Final[dict[str, str]] = {
     # «sales manager rolida contract qosholishi va korolishi kerak»).
     "contract.create": "all",
     "contract.update": "own",
+    # «Налоги», «Скидки», «Платёжные условия», «Этапы» and «ИИ» are grants of their own (2026-12-11, gofur: a role could
+    # not switch the tab off) — each held as its parent grant (product, partner, opportunity) was.
+    **_full("payment_term", "opportunity_stage", scope="own"),
+    **{"payment_term.view": "all", "payment_term.create": "all"},
+    **{"opportunity_stage.view": "all", "opportunity_stage.create": "all"},
+    **_full("tax", "discount"),
     "currency.view": "all",
     "price.view": "all",
     "dashboard.view": "own",
@@ -83,6 +89,10 @@ PURCHASE: Final[dict[str, Grant]] = {
     "product.update": "all",
     "lookup.create": "all",
     "lookup.update": "all",
+    # As a seller: «Платёжные условия», «Налоги» and «Скидки» held as `partner` and `product` are (2026-12-11).
+    **_full("payment_term", scope="own"),
+    **{"payment_term.view": "all", "payment_term.create": "all"},
+    **_full("tax", "discount"),
     "cost.view": "all",
     "price.view": "all",
     "dashboard.view": "own",
@@ -111,6 +121,9 @@ WAREHOUSE: Final[dict[str, Grant]] = {
         "notification",
         "board",
         "task",
+        "payment_term",
+        "tax",
+        "discount",
     ),
     "sale.update": "all",
     "purchase.update": "all",
@@ -142,6 +155,8 @@ ACCOUNTANT: Final[dict[str, Grant]] = {
         "inventory_count",
         "price_list",
         "notification",
+        "tax",
+        "discount",
     ),
     # Everything of the money, the invoices too (2026-11-04, the owner): an invoice is a `sale` at the `invoice` stage.
     **_staged("all", ("invoice",), "sale.create", "sale.update"),
@@ -151,6 +166,7 @@ ACCOUNTANT: Final[dict[str, Grant]] = {
     # An accountant adds and changes partners (2026-11-25, the owner).
     "partner.create": "all",
     "partner.update": "all",
+    **{f"payment_term.{a}": "all" for a in ("view", "create", "update")},
     "legal_entity.view": "own",
     "legal_entity.update": "own",
     "dashboard.view": "all",
@@ -175,6 +191,8 @@ PRODUCTION: Final[dict[str, Grant]] = {
         "notification",
         "board",
         "task",
+        "tax",
+        "discount",
     ),
     "transfer.create": "all",
     "transfer.update": "own",
@@ -207,6 +225,8 @@ LOADER: Final[dict[str, str]] = {
         "cost_adjustment",
         "notification",
         "task",
+        "tax",
+        "discount",
     ),
     "sale.update": "all",
     "purchase.update": "all",
@@ -233,6 +253,7 @@ HR: Final[dict[str, str]] = {
 KTO: Final[dict[str, str]] = {
     **_full("bom"),
     **{f"product.{a}": "all" for a in ("view", "create", "update")},
+    **_full("tax", "discount"),
     **{f"project.{a}": "all" for a in ("view", "update")},
     # The KTO starts projects too, tenders and business processes alike (2026-12-07, the owner: «kto role da project
     # qoshish ni permissionini ochish kerak»); the customer is picked from `/partners/options`, which `project.create`

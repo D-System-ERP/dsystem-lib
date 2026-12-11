@@ -1,6 +1,8 @@
 from dsystem.permissions import (
     ACTIONS,
+    GROUPS,
     RESOURCE_SET,
+    RESOURCES,
     STAGES_BY_KIND,
     actions_for,
     build_permission_groups,
@@ -136,6 +138,8 @@ def test_kto_keeps_specifications_stock_catalogue_and_projects_only():
     assert resources == {
         "bom",
         "product",
+        "tax",
+        "discount",
         "project",
         "packaging",
         "uom",
@@ -182,3 +186,31 @@ def test_warehouse_tasks_and_material_releases_are_grants_of_their_own():
     assert TEMPLATES["Loader"]["warehouse_task.view"] == "all"
     seeing = {name for name, template in TEMPLATES.items() if template.get("material_release.view")}
     assert seeing == {"Admin", "Warehouse"}
+
+
+SPLIT_2026_12_11 = {
+    "tax": "product",
+    "discount": "product",
+    "payment_term": "partner",
+    "opportunity_stage": "opportunity",
+    "ai_settings": "settings",
+}
+
+
+def test_taxes_discounts_terms_stages_and_ai_are_grants_of_their_own():
+    assert actions_for("tax") == ("view", "update")
+    assert actions_for("discount") == ("view", "update")
+    assert actions_for("ai_settings") == ("view", "update")
+    assert actions_for("payment_term") == ("view", "create", "update", "delete")
+    assert actions_for("opportunity_stage") == ("view", "create", "update", "delete")
+    keys = [r["key"] for g in GROUPS for r in g["resources"]]
+    for child, parent in SPLIT_2026_12_11.items():
+        assert child in RESOURCES
+        assert keys.index(child) == keys.index(parent) + 1 or keys[keys.index(child) - 1] in SPLIT_2026_12_11
+
+
+def test_every_template_holds_the_new_grants_as_it_held_their_parent():
+    for name, template in TEMPLATES.items():
+        for child, parent in SPLIT_2026_12_11.items():
+            for action in actions_for(child):
+                assert template.get(f"{child}.{action}") == template.get(f"{parent}.{action}"), (name, child, action)
