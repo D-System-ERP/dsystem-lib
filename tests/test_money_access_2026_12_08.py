@@ -148,3 +148,20 @@ def test_export_leaves_out_money_columns():
         _sees_money.reset(token)
     assert [column.key for column in shown.columns] == ["name", "quantity"]
     assert shown.rows == [["a", 2]]
+
+
+def test_a_map_of_amounts_is_masked_whole():
+    from dsystem.money_access import without_money
+
+    body = {"by_currency": {"USD": "10.00", "UZS": "120000.00"}, "amounts": {"a": "5.00"}, "old_unit_cost": "3.50"}
+    assert without_money(body) == {
+        "by_currency": {"USD": None, "UZS": None},
+        "amounts": {"a": None},
+        "old_unit_cost": None,
+    }
+
+
+def test_an_unreadable_response_is_withheld():
+    from dsystem.money_access import _rewrite, without_money
+
+    assert _rewrite(b"not json", without_money, b"null") == b"null"

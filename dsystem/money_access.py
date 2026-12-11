@@ -7,7 +7,9 @@ templates do not hold it and a role of their kind cannot be given it (auth clamp
 A caller without it gets every money field of a JSON response as ``null`` — the key stays, so a client reads the
 same shape — and every money field of a JSON request body dropped, so a form that loaded those nulls and sends
 them back changes no price. Quantities stay. Money is told by the key and by the value: a money value is a decimal
-string (or a float), so an integer ``total`` — a page's row count — is never touched. An export leaves out its
+string (or a float), so an integer ``total`` — a page's row count — is never touched: every service serialises its
+decimals as strings. A map of amounts (``MONEY_CONTAINERS``) is masked whole. A response body the mask cannot read —
+not JSON, or compressed — is withheld (``null``), never passed on. An export leaves out its
 money columns (``dsystem.export``).
 """
 
@@ -154,7 +156,21 @@ MONEY_KEYS = frozenset(
         "closing_value",
         "stock_value_base",
         "stock_sale_value_base",
+        # a cost adjustment's revaluation, margins
+        "old_cost",
+        "old_unit_cost",
+        "new_unit_cost",
+        "delta_value",
+        "sold_share_delta",
+        "per_unit",
+        "markup_percent",
+        "margin_percent",
     }
+)
+
+# Keys whose whole value is money however deep it goes: a map of ids or currencies to amounts.
+MONEY_CONTAINERS = frozenset(
+    {"amounts", "by_currency", "unit_prices", "operation_costs", "expenses", "billed", "invoiced", "in_base"}
 )
 
 _sees_money: ContextVar[bool] = ContextVar("sees_money", default=True)
@@ -188,11 +204,26 @@ def _is_money(value: Any) -> bool:
     return False
 
 
+def _all_money(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _all_money(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_all_money(item) for item in value]
+    return None if _is_money(value) else value
+
+
 def without_money(value: Any) -> Any:
     """A response body with every money value ``null``."""
     if isinstance(value, dict):
         return {
-            key: (None if key in MONEY_KEYS and _is_money(item) else without_money(item)) for key, item in value.items()
+            key: (
+                _all_money(item)
+                if key in MONEY_CONTAINERS
+                else None
+                if key in MONEY_KEYS and _is_money(item)
+                else without_money(item)
+            )
+            for key, item in value.items()
         }
     if isinstance(value, list):
         return [without_money(item) for item in value]
@@ -226,13 +257,15 @@ def _json(content_type: bytes | None, absent: bool) -> bool:
     return kind.endswith(b"/json") or kind.endswith(b"+json")
 
 
-def _rewrite(body: bytes, change: Callable[[Any], Any]) -> bytes:
+def _rewrite(body: bytes, change: Callable[[Any], Any], unreadable: bytes | None = None) -> bytes:
+    """The body changed; one that is not JSON stays as it is — or, for a response, becomes ``unreadable``: a body the
+    mask cannot read is never passed through (fail closed)."""
     if not body:
         return body
     try:
         return json.dumps(change(json.loads(body)), ensure_ascii=False, separators=(",", ":")).encode()
     except (ValueError, UnicodeDecodeError):
-        return body
+        return body if unreadable is None else unreadable
 
 
 def _header(scope: Message, name: bytes) -> bytes | None:
@@ -314,8 +347,18 @@ class HideMoneyMiddleware:
             if message.get("more_body", False):
                 return
             body = b"".join(chunks)
-            body = _rewrite(body, without_money)
-            headers = [(k, v) for k, v in start.get("headers") or [] if k.lower() != b"content-length"]
+            encoding = dict((k.lower(), v) for k, v in start.get("headers") or []).get(b"content-encoding", b"identity")
+            # A compressed body cannot be read: it is withheld rather than passed on unmasked.
+            body = (
+                b"null"
+                if encoding.strip().lower() not in (b"", b"identity")
+                else _rewrite(body, without_money, b"null")
+            )
+            headers = [
+                (k, v)
+                for k, v in start.get("headers") or []
+                if k.lower() not in (b"content-length", b"content-encoding")
+            ]
             headers.append((b"content-length", str(len(body)).encode()))
             await send({**start, "headers": headers})
             await send({"type": "http.response.body", "body": body, "more_body": False})
