@@ -181,13 +181,18 @@ def sees_money() -> bool:
     return _sees_money.get()
 
 
-def holds_money(payload: dict) -> bool:
-    """A decoded access token's ``price.view``: superusers always; ``p`` holds a resource's four action scopes, the
-    first of them the view (``_`` none)."""
+def holds_view(payload: dict, resource: str) -> bool:
+    """A decoded access token's ``<resource>.view``: superusers always; ``p`` holds a resource's four action scopes,
+    the first of them the view (``_`` none)."""
     if payload.get("is_superuser"):
         return True
-    scopes = (payload.get("p") or {}).get("price") or ""
+    scopes = (payload.get("p") or {}).get(resource) or ""
     return bool(scopes) and scopes[0] != "_"
+
+
+def holds_money(payload: dict) -> bool:
+    """A decoded access token's ``price.view``."""
+    return holds_view(payload, "price")
 
 
 def _is_money(value: Any) -> bool:
@@ -275,13 +280,22 @@ def _header(scope: Message, name: bytes) -> bytes | None:
     return None
 
 
-class HideMoneyMiddleware:
-    """Masks money for a bearer token without ``price.view``; any other request passes untouched."""
+Passes = Callable[[Message, dict], bool]
 
-    def __init__(self, app, jwt_secret: str, jwt_algorithm: str = "HS256"):
+
+class HideMoneyMiddleware:
+    """Masks money for a bearer token without ``price.view``; any other request passes untouched.
+
+    ``passes`` lets a service send one route's money to a caller who holds a narrower grant for it: it hears the
+    request's scope and the decoded token, and a True leaves that request unmasked (2026-12-19: the KTO's
+    ``project_price.view`` on a project's material prices). The route itself still checks the grant.
+    """
+
+    def __init__(self, app, jwt_secret: str, jwt_algorithm: str = "HS256", passes: Passes | None = None):
         self.app = app
         self.jwt_secret = jwt_secret
         self.jwt_algorithm = jwt_algorithm
+        self.passes = passes
 
     def _hides(self, scope: Message) -> bool:
         scheme, _, credentials = (_header(scope, b"authorization") or b"").decode("latin-1").strip().partition(" ")
@@ -291,7 +305,9 @@ class HideMoneyMiddleware:
             payload = jwt.decode(credentials.strip(), self.jwt_secret, algorithms=[self.jwt_algorithm])
         except jwt.PyJWTError:
             return False
-        return payload.get("type") == "access" and not holds_money(payload)
+        if payload.get("type") != "access" or holds_money(payload):
+            return False
+        return self.passes is None or not self.passes(scope, payload)
 
     async def __call__(self, scope: Message, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not self._hides(scope):
