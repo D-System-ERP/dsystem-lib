@@ -256,8 +256,10 @@ KTO: Final[dict[str, str]] = {
     **_full("tax", "discount"),
     **{f"project.{a}": "all" for a in ("view", "update")},
     # The KTO reads the prices the buyers put on a project's raw materials, beside those materials and nowhere else
-    # (2026-12-19, the owner) — every other money stays hidden without `price.view`.
+    # (2026-12-19, the owner) — every other money stays hidden without `price.view` — and types them there too (the
+    # owner, the same evening: «kto da projectdagi narxlar korinsin va edit qilaolsin»).
     "project_price.view": "all",
+    "project_price.update": "all",
     # The KTO starts projects too, tenders and business processes alike (2026-12-07, the owner: «kto role da project
     # qoshish ni permissionini ochish kerak»); the customer is picked from `/partners/options`, which `project.create`
     # opens, so no partner grant comes with it.

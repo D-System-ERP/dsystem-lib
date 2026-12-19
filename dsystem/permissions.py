@@ -92,7 +92,7 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "audit": ("view",),
     "cost": ("view",),
     "price": ("view",),
-    "project_price": ("view",),
+    "project_price": ("view", "update"),
     "supply_request": ("create",),
     "settings": ("view", "update"),
     "warehouse_task": ("view", "update"),

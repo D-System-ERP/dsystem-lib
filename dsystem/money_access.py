@@ -190,6 +190,19 @@ def holds_view(payload: dict, resource: str) -> bool:
     return bool(scopes) and scopes[0] != "_"
 
 
+_TOKEN_ACTIONS = ("view", "create", "update", "delete")
+
+
+def holds_action(payload: dict, resource: str, action: str) -> bool:
+    """A decoded access token's ``<resource>.<action>``, read as ``holds_view`` reads the view: superusers always, else
+    that action's place of the four in ``p``."""
+    if payload.get("is_superuser"):
+        return True
+    scopes = (payload.get("p") or {}).get(resource) or ""
+    place = _TOKEN_ACTIONS.index(action)
+    return len(scopes) > place and scopes[place] != "_"
+
+
 def holds_money(payload: dict) -> bool:
     """A decoded access token's ``price.view``."""
     return holds_view(payload, "price")
@@ -288,7 +301,8 @@ class HideMoneyMiddleware:
 
     ``passes`` lets a service send one route's money to a caller who holds a narrower grant for it: it hears the
     request's scope and the decoded token, and a True leaves that request unmasked (2026-12-19: the KTO's
-    ``project_price.view`` on a project's material prices). The route itself still checks the grant.
+    ``project_price.view`` on a project's material prices, and ``project_price.update`` on writing them). The route
+    itself still checks the grant.
     """
 
     def __init__(self, app, jwt_secret: str, jwt_algorithm: str = "HS256", passes: Passes | None = None):

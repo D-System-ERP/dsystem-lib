@@ -3,7 +3,7 @@ import json
 import jwt
 import pytest
 
-from dsystem.money_access import HideMoneyMiddleware, holds_view, sees_money
+from dsystem.money_access import HideMoneyMiddleware, holds_action, holds_view, sees_money
 from dsystem.permissions import RESOURCES, actions_for, ui_resource_keys
 from dsystem.role_templates import TEMPLATES, template_grants
 
@@ -52,21 +52,23 @@ async def _answer(token: str, path: str, passes=None) -> tuple[dict, bool]:
     return body, seen["sees"]
 
 
-def test_project_price_is_a_view_only_resource_in_the_matrix():
+def test_project_price_is_seen_and_written_in_the_matrix():
     assert "project_price" in RESOURCES
-    assert actions_for("project_price") == ("view",)
+    assert actions_for("project_price") == ("view", "update")
     assert "project_price" in ui_resource_keys()
 
 
 def test_kto_and_admin_templates_hold_project_price_and_no_money():
     kto = template_grants(TEMPLATES["KTO"])
-    assert ("project_price", "view") in kto
+    assert ("project_price", "view") in kto and ("project_price", "update") in kto
     assert ("price", "view") not in kto
-    assert ("project_price", "view") in template_grants(TEMPLATES["Admin"])
+    admin = template_grants(TEMPLATES["Admin"])
+    assert ("project_price", "view") in admin and ("project_price", "update") in admin
     others = [name for name in TEMPLATES if name not in ("KTO", "Admin")]
     assert "Production" in others and "Warehouse" in others
     for name in others:
-        assert ("project_price", "view") not in template_grants(TEMPLATES[name]), name
+        grants = template_grants(TEMPLATES[name])
+        assert ("project_price", "view") not in grants and ("project_price", "update") not in grants, name
 
 
 def test_holds_view_reads_any_resource():
@@ -99,3 +101,11 @@ async def test_passes_masks_the_material_prices_without_project_price():
 async def test_no_passes_masks_as_before():
     body, _ = await _answer(_token({"project_price": "a___"}), MATERIALS)
     assert body == {"unit_price": None, "quantity": "3"}
+
+
+def test_holds_action_reads_each_place_of_the_four():
+    assert holds_action({"p": {"project_price": "a_a_"}}, "project_price", "update")
+    assert not holds_action({"p": {"project_price": "a___"}}, "project_price", "update")
+    assert holds_action({"p": {"project_price": "a___"}}, "project_price", "view")
+    assert not holds_action({"p": {}}, "project_price", "view")
+    assert holds_action({"is_superuser": True, "p": {}}, "project_price", "update")
