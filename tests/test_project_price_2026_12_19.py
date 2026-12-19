@@ -63,8 +63,10 @@ def test_kto_and_admin_templates_hold_project_price_and_no_money():
     assert ("project_price", "view") in kto
     assert ("price", "view") not in kto
     assert ("project_price", "view") in template_grants(TEMPLATES["Admin"])
-    for name in ("Warehouse", "Production", "Loader"):
-        assert ("project_price", "view") not in template_grants(TEMPLATES[name])
+    others = [name for name in TEMPLATES if name not in ("KTO", "Admin")]
+    assert "Production" in others and "Warehouse" in others
+    for name in others:
+        assert ("project_price", "view") not in template_grants(TEMPLATES[name]), name
 
 
 def test_holds_view_reads_any_resource():
