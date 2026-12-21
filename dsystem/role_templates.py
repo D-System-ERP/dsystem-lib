@@ -28,6 +28,9 @@ def _staged(scope: str, stages: tuple[str, ...], *keys: str) -> dict[str, Grant]
 ADMIN: Final[dict[str, str]] = {f"{r}.{a}": "all" for r in RESOURCES for a in actions_for(r)}
 
 SALES: Final[dict[str, str]] = {
+    # «Бизнес-процессы» is a grant of its own beside «Проекты» (2026-12-21, the owner: «role larga biznes protsessni yoqib
+    # o'chiradigan qilishimiz kerak»): a role that sees the projects sees them as before until it is switched off.
+    "business_process.view": "all",
     **_full("partner", "bank_account", "opportunity", "project", "activity", "task", scope="own"),
     **_view("partner", "opportunity", "activity", "board", "task", "notification", "contract"),
     **{
@@ -73,6 +76,7 @@ SALES: Final[dict[str, str]] = {
 
 PURCHASE: Final[dict[str, Grant]] = {
     "project.view": "own",
+    "business_process.view": "all",
     **_full("partner", "bank_account", "activity", "task", scope="own"),
     **_view("partner", "activity", "board", "task", "notification", "contract"),
     **{"partner.create": "all", "activity.create": "all", "task.create": "all"},
@@ -105,6 +109,7 @@ PURCHASE: Final[dict[str, Grant]] = {
 
 WAREHOUSE: Final[dict[str, Grant]] = {
     "project.view": "own",
+    "business_process.view": "all",
     **_full("warehouse", "stock", "cost_adjustment", "inventory_count", "transfer", "write_off"),
     # «Задачи» and «Выдача материалов» are grants of their own (2026-12-10, gofur: a role could not switch them off).
     **_full("warehouse_task", "material_release"),
@@ -142,6 +147,7 @@ WAREHOUSE: Final[dict[str, Grant]] = {
 
 ACCOUNTANT: Final[dict[str, Grant]] = {
     "project.view": "own",
+    "business_process.view": "all",
     **_full("payment", "contract", "manual_entry", "currency", "bank_account"),
     **_view(
         "partner",
@@ -179,6 +185,7 @@ ACCOUNTANT: Final[dict[str, Grant]] = {
 
 PRODUCTION: Final[dict[str, Grant]] = {
     "project.view": "own",
+    "business_process.view": "all",
     **_full("manufacture", "bom"),
     **_view(
         "product",
@@ -214,6 +221,7 @@ PRODUCTION: Final[dict[str, Grant]] = {
 
 LOADER: Final[dict[str, str]] = {
     "project.view": "own",
+    "business_process.view": "all",
     **_view(
         "sale",
         "purchase",
@@ -255,6 +263,7 @@ KTO: Final[dict[str, str]] = {
     **{f"product.{a}": "all" for a in ("view", "create", "update")},
     **_full("tax", "discount"),
     **{f"project.{a}": "all" for a in ("view", "update")},
+    "business_process.view": "all",
     # The KTO reads the prices the buyers put on a project's raw materials, beside those materials and nowhere else
     # (2026-12-19, the owner) — every other money stays hidden without `price.view` — and types them there too (the
     # owner, the same evening: «kto da projectdagi narxlar korinsin va edit qilaolsin»).

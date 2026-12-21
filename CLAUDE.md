@@ -32,6 +32,8 @@ per record kind in crm and operations).
 - Cache writes that touch more than one key go through `cache_set_many` (one pipeline), not a loop.
 - `locale/` here is the baseline every service copies; a new generic key must be added to all five locale
   directories, or the services' `test_i18n.py` will not see it.
+- `business_process.view` (2026-12-21) opens «Бизнес-процессы» — the sale-kind projects — apart from `project.view`;
+  every template that holds `project.view` holds it too, so a static role keeps the page until it is switched off.
 
 ## Verify
 
