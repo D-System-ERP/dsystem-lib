@@ -34,6 +34,9 @@ per record kind in crm and operations).
   directories, or the services' `test_i18n.py` will not see it.
 - `business_process.view` (2026-12-21) opens «Бизнес-процессы» — the sale-kind projects — apart from `project.view`;
   every template that holds `project.view` holds it too, so a static role keeps the page until it is switched off.
+- `role_assignment.update` (2026-12-22) lets its holder give and change people's roles beyond their own grants — auth
+  still refuses the Admin role and any role that manages roles; `user_info` (view/update) opens a person's information
+  and files. The Admin and HR templates hold both.
 
 ## Verify
 

@@ -247,6 +247,10 @@ LOADER: Final[dict[str, str]] = {
 # The people: employees, their payslips and debts, and the users they sign in as (2026-11-04, the owner).
 HR: Final[dict[str, str]] = {
     **_full("employee", "payslip", "employee_debt", "user"),
+    # HR gives and changes a person's role, one wider than their own too, never makes a role (2026-12-22, the owner: «hr
+    # rolida odamni qoshib o'zgartirolishi kerak role qoshishi va rolini ham o'zgartirolsin»), and keeps what is written
+    # of the person — skills, experience, certificates — which only HR, an admin and the person read.
+    **_full("role_assignment", "user_info"),
     **_view("team", "role", "notification", "board", "task", "price"),
     "task.create": "all",
     "task.update": "own",

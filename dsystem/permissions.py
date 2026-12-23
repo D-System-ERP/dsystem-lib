@@ -73,8 +73,10 @@ RESOURCES: Final[tuple[str, ...]] = (
     "dashboard",
     "report",
     "user",
+    "user_info",
     "team",
     "role",
+    "role_assignment",
     "legal_entity",
     "settings",
     "ai_settings",
@@ -102,6 +104,8 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "tax": ("view", "update"),
     "discount": ("view", "update"),
     "ai_settings": ("view", "update"),
+    "user_info": ("view", "update"),
+    "role_assignment": ("update",),
 }
 
 
@@ -204,8 +208,10 @@ GROUPS: Final[list[dict]] = [
         "title": "SYSTEM",
         "resources": [
             {"key": "user", "label": "Users"},
+            {"key": "user_info", "label": "Employee Information"},
             {"key": "team", "label": "Teams"},
             {"key": "role", "label": "Roles"},
+            {"key": "role_assignment", "label": "Role Assignment"},
             {"key": "legal_entity", "label": "Legal Entities"},
             {"key": "settings", "label": "Settings"},
             {"key": "ai_settings", "label": "AI Settings"},
