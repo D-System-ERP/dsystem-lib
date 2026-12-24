@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
+from urllib.parse import unquote
 
 from fastapi import HTTPException, UploadFile
 
@@ -60,11 +62,15 @@ MAX_BYTES_LARGE: int = 25 * 1024 * 1024
 
 @dataclass(frozen=True, slots=True)
 class UploadResult:
+    """`name` is the name to show (`shown_name`); `url` ends in the Latin-only name the object is stored under."""
+
     name: str
     url: str
     mime_type: str
     size_bytes: int
 
+
+MAX_FILENAME: int = 255
 
 _FILENAME_KEEP = re.compile(r"[^A-Za-z0-9._\-]+")
 
@@ -72,7 +78,26 @@ _FILENAME_KEEP = re.compile(r"[^A-Za-z0-9._\-]+")
 def safe_filename(name: str | None) -> str:
     raw = (name or "file").strip()
     cleaned = _FILENAME_KEEP.sub("_", raw).replace("..", "_").lstrip(".") or "file"
-    return cleaned[:255]
+    return cleaned[:MAX_FILENAME]
+
+
+def _unescaped(name: str) -> str:
+    """React Native and Expo send a file's name percent-encoded, a browser as it is. A name holding letters past ASCII
+    was not encoded, and one that does not decode to UTF-8 is left alone."""
+    if not name.isascii():
+        return name
+    try:
+        return unquote(name, errors="strict")
+    except UnicodeDecodeError:
+        return name
+
+
+def shown_name(name: str | None) -> str:
+    """The name as the person gave it, Cyrillic and all, for a `files` row: no folders, no control characters, plain
+    spaces, its end kept when too long. The stored object's own name is `safe_filename`'s."""
+    last = unicodedata.normalize("NFC", _unescaped(name or "")).replace("\\", "/").rsplit("/", 1)[-1]
+    spaced = (" " if unicodedata.category(ch) == "Zs" else ch for ch in last)
+    return "".join(ch for ch in spaced if ch.isprintable()).strip()[-MAX_FILENAME:] or "file"
 
 
 def _check_mime(content_type: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> None:
@@ -154,7 +179,8 @@ async def upload_to_storage(
     declared = file.content_type or "application/octet-stream"
     content_type = _resolve_mime(raw, declared, allowed_exact, allowed_prefixes)
 
-    safe = safe_filename(file.filename)
+    name = shown_name(file.filename)
+    safe = safe_filename(name)
     storage_path = path_builder(safe, content_type)
 
     writer = upload_public_bytes if public else upload_bytes
@@ -163,4 +189,4 @@ async def upload_to_storage(
     except Exception as exc:
         _log.error("object storage upload failed for %s: %s", storage_path, exc)
         raise HTTPException(502, "Object storage unavailable") from exc
-    return UploadResult(name=safe, url=url, mime_type=content_type, size_bytes=len(raw))
+    return UploadResult(name=name, url=url, mime_type=content_type, size_bytes=len(raw))
