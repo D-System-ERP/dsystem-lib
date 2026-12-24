@@ -4,6 +4,7 @@
   "common.conflict": "Conflict",
   "common.internal_error": "Internal server error",
   "common.upstream_unavailable": "{service} is unavailable",
+  "common.value_out_of_range": "The value is too large or too long",
   "common.http_400": "Bad request",
   "common.http_401": "Missing or invalid access token",
   "common.http_403": "Insufficient permissions",

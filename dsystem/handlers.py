@@ -8,7 +8,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from dsystem.clients.service import RemoteServiceError
@@ -31,6 +31,9 @@ _INTEGRITY_CODES = {
         "Value violates a rule",
     ),
 }
+_NOT_NULL = "23502"
+_OUT_OF_RANGE = frozenset({"22001", "22003"})
+_WRITES = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
 def _json_safe(params: dict | None) -> dict:
@@ -207,28 +210,50 @@ async def remote_service_exception_handler(request: Request, exc: RemoteServiceE
     return JSONResponse(status_code=status.HTTP_502_BAD_GATEWAY, content=envelope)
 
 
-def _constraint_name(exc: IntegrityError) -> str | None:
+def _driver_value(exc: DBAPIError, name: str) -> str | None:
     origin = getattr(exc, "orig", None)
-    for attr in ("constraint_name",):
-        value = getattr(origin, attr, None)
+    for source in (origin, getattr(origin, "__cause__", None)):
+        value = getattr(source, name, None)
         if value:
             return str(value)
-    cause = getattr(origin, "__cause__", None)
-    value = getattr(cause, "constraint_name", None)
-    return str(value) if value else None
+    return None
+
+
+def _sqlstate(exc: DBAPIError) -> str | None:
+    return _driver_value(exc, "pgcode") or _driver_value(exc, "sqlstate")
 
 
 async def integrity_exception_handler(request: Request, exc: IntegrityError) -> JSONResponse:
-    origin = getattr(exc, "orig", None)
-    pgcode = getattr(origin, "pgcode", None) or getattr(origin, "sqlstate", None)
-    mapping = _INTEGRITY_CODES.get(str(pgcode)) if pgcode else None
+    sqlstate = _sqlstate(exc)
+    lang = get_language(request)
+    if sqlstate == _NOT_NULL:
+        params = {"field": _driver_value(exc, "column_name")}
+        _sentry_capture(exc)
+        _log.warning("Null refused on %s %s: %s", request.method, request.url.path, params["field"])
+        envelope = _envelope("FIELD_REQUIRED", "validation.field_required", lang, params, "Field required")
+        return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=envelope)
+    mapping = _INTEGRITY_CODES.get(sqlstate) if sqlstate else None
     if mapping is None:
         return await fallback_handler(request, exc)
     code, key, http_status, fallback = mapping
-    lang = get_language(request)
-    params = {"constraint": _constraint_name(exc)}
+    params = {"constraint": _driver_value(exc, "constraint_name")}
     _log.warning("Integrity error on %s %s: %s", request.method, request.url.path, params["constraint"])
     return JSONResponse(status_code=http_status, content=_envelope(code, key, lang, params, fallback))
+
+
+async def database_exception_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    """A number or a text the column cannot hold, sent in a save, is the caller's: `422`. A read that overflows is ours."""
+    if request.method not in _WRITES or _sqlstate(exc) not in _OUT_OF_RANGE:
+        return await fallback_handler(request, exc)
+    _log.warning("Value out of range on %s %s: %s", request.method, request.url.path, exc.orig)
+    envelope = _envelope(
+        "VALIDATION_ERROR",
+        "common.value_out_of_range",
+        get_language(request),
+        {},
+        "The value is too large or too long",
+    )
+    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=envelope)
 
 
 async def fallback_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -287,4 +312,5 @@ def register_handlers(app: FastAPI, locale_dir: Path | str | None = None) -> Non
     app.add_exception_handler(httpx.HTTPError, upstream_exception_handler)
     app.add_exception_handler(RemoteServiceError, remote_service_exception_handler)
     app.add_exception_handler(IntegrityError, integrity_exception_handler)
+    app.add_exception_handler(DBAPIError, database_exception_handler)
     app.add_exception_handler(Exception, fallback_handler)

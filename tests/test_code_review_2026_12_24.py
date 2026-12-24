@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from fastapi import FastAPI, HTTPException, Response, UploadFile
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from starlette.datastructures import Headers
 
 from dsystem.dependencies import _settings, auth
@@ -15,6 +16,7 @@ from dsystem.dependencies import upload as upload_module
 from dsystem.dependencies.upload import PERMISSIVE_EXACT, PERMISSIVE_PREFIXES, upload_to_storage
 from dsystem.exceptions import NotFoundException
 from dsystem.files import require_own_file
+from dsystem.handlers import register_handlers
 from dsystem.middleware.idempotency import IdempotencyMiddleware
 from tests.test_idempotency import FakeRedis
 
@@ -194,3 +196,45 @@ async def test_a_file_of_another_organization_is_not_found():
     with pytest.raises(NotFoundException) as refused:
         await require_own_file(Session(), File, uuid4(), uuid4())
     assert refused.value.code == "file.not_found" and "organization_id" in asked[0]
+
+
+class _DriverError(Exception):
+    def __init__(self, sqlstate: str, **fields):
+        super().__init__(sqlstate)
+        self.sqlstate = sqlstate
+        self.__dict__.update(fields)
+
+
+def _database_app(error: Exception) -> FastAPI:
+    app = FastAPI()
+    register_handlers(app)
+
+    @app.api_route("/rows", methods=["GET", "PATCH"])
+    async def rows() -> dict:
+        raise error
+
+    return app
+
+
+@pytest.mark.parametrize(
+    ("error", "method", "expected"),
+    [
+        (
+            IntegrityError("UPDATE", {}, _DriverError("23502", column_name="name")),
+            "PATCH",
+            (422, "validation.field_required", {"field": "name"}),
+        ),
+        (DBAPIError("UPDATE", {}, _DriverError("22003")), "PATCH", (422, "common.value_out_of_range", {})),
+        (DBAPIError("UPDATE", {}, _DriverError("22001")), "PATCH", (422, "common.value_out_of_range", {})),
+        (DBAPIError("SELECT", {}, _DriverError("22003")), "GET", (500, "common.internal_error", {})),
+        (DBAPIError("UPDATE", {}, _DriverError("22012")), "PATCH", (500, "common.internal_error", {})),
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_value_the_column_cannot_hold_is_the_callers_422(error, method, expected):
+    transport = ASGITransport(app=_database_app(error), raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://t") as client:
+        response = await client.request(method, "/rows")
+
+    body = response.json()
+    assert (response.status_code, body["key"], body["params"]) == expected

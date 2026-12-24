@@ -4,6 +4,7 @@
   "common.conflict": "Конфликт состояния",
   "common.internal_error": "Внутренняя ошибка сервера",
   "common.upstream_unavailable": "{service} недоступен",
+  "common.value_out_of_range": "Значение слишком большое или слишком длинное",
   "common.http_400": "Неверный запрос",
   "common.http_401": "Отсутствует или недействительный токен доступа",
   "common.http_403": "Недостаточно прав",

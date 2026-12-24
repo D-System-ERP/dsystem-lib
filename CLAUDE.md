@@ -43,6 +43,9 @@ per record kind in crm and operations).
   access token with `401 token_revoked`; without it the token lived on for up to half an hour.
 - A `*_file_id` a request names goes through `files.require_own_file` before it is saved (2026-12-24): reads answer it
   as a signed URL, so an id taken as sent opened another organization's file.
+- A null in a column that takes none is `422 validation.field_required` naming the column, and a number or a text a
+  column cannot hold, sent in a save, is `422 common.value_out_of_range` (2026-12-24): both were a `500`. A read that
+  overflows stays a `500`: that is ours. `handlers.py`, `integrity_exception_handler` / `database_exception_handler`.
 
 ## Verify
 
