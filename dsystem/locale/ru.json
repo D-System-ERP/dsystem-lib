@@ -16,6 +16,7 @@
   "common.http_503": "Сервис недоступен",
   "auth.unauthorized": "Отсутствует или недействительный токен доступа",
   "auth.forbidden": "Недостаточно прав",
+  "file.not_found": "Файл не найден",
   "upload.file_too_large": "Файл превышает лимит {max_mb} МБ",
   "upload.unsupported_media_type": "Неподдерживаемый тип файла: {content_type}",
   "validation.multiple_errors": "Ошибки валидации",

@@ -5,6 +5,9 @@ its response (status, headers, body) is cached in Redis for ``ttl_seconds``. A
 repeat with the same key and the same body returns that cached response; the
 same key with a different body is refused (``422 idempotency.key_reused``).
 Keys are scoped to the caller's token (org + user) so tenants cannot collide.
+
+A ``401`` is never kept: the client refreshes its session and sends the same key again, and that attempt has to run.
+Nor is a body that is not text, a downloaded file, which the stored record could not give back as it was.
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 HEADER = "Idempotency-Key"
 _METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-_LOCK_TTL = 30
+_LOCK_TTL = 120
 _KEY_REUSED = "idempotency.key_reused"
 _KEY_REUSED_MESSAGE = "Idempotency-Key was already used with a different payload"
 _IN_PROGRESS = "idempotency.in_progress"
@@ -50,6 +53,32 @@ def _caller_scope(request: Request) -> str:
     except (jwt.PyJWTError, RuntimeError):
         return "anon"
     return f"{payload.get('org_id')}:{payload.get('user_id')}"
+
+
+def _stored(response: Response, payload: bytes, body_hash: str) -> str | None:
+    if response.status_code == 401 or not 200 <= response.status_code < 500:
+        return None
+    try:
+        body = payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return json.dumps(
+        {
+            "status": "done",
+            "body_hash": body_hash,
+            "status_code": response.status_code,
+            "headers": {k: v for k, v in response.headers.items() if k.lower() != "content-length"},
+            "media_type": response.media_type,
+            "body": body,
+        }
+    )
+
+
+async def _release(redis, redis_key: str) -> None:
+    try:
+        await redis.delete(redis_key)
+    except Exception as exc:
+        logger.warning("idempotency release failed: %s", exc)
 
 
 class IdempotencyMiddleware(BaseHTTPMiddleware):
@@ -91,34 +120,31 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 media_type=record.get("media_type"),
             )
 
-        claimed = await redis.set(
-            redis_key, json.dumps({"status": "in_progress", "body_hash": body_hash}), nx=True, ex=_LOCK_TTL
-        )
+        try:
+            claimed = await redis.set(
+                redis_key, json.dumps({"status": "in_progress", "body_hash": body_hash}), nx=True, ex=_LOCK_TTL
+            )
+        except Exception as exc:
+            logger.warning("idempotency claim failed, running request: %s", exc)
+            return await call_next(request)
         if not claimed:
             return _error(request, 409, _IN_PROGRESS, _IN_PROGRESS_MESSAGE)
 
-        response = await call_next(request)
-        chunks = [chunk async for chunk in response.body_iterator]
-        payload = b"".join(chunks)
+        try:
+            response = await call_next(request)
+            payload = b"".join([chunk async for chunk in response.body_iterator])
+        except Exception:
+            await _release(redis, redis_key)
+            raise
 
-        if 200 <= response.status_code < 500:
-            record = {
-                "status": "done",
-                "body_hash": body_hash,
-                "status_code": response.status_code,
-                "headers": {k: v for k, v in response.headers.items() if k.lower() not in ("content-length",)},
-                "media_type": response.media_type,
-                "body": payload.decode("utf-8", errors="replace"),
-            }
-            try:
-                await redis.set(redis_key, json.dumps(record), ex=self.ttl)
-            except Exception as exc:
-                logger.warning("idempotency store failed: %s", exc)
+        record = _stored(response, payload, body_hash)
+        if record is None:
+            await _release(redis, redis_key)
         else:
             try:
-                await redis.delete(redis_key)
-            except Exception:
-                pass
+                await redis.set(redis_key, record, ex=self.ttl)
+            except Exception as exc:
+                logger.warning("idempotency store failed: %s", exc)
 
         return Response(
             content=payload,

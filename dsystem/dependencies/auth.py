@@ -156,6 +156,11 @@ def active_sessions_key(user_id) -> str:
     return f"user:{user_id}:sids"
 
 
+def closed_session_key(session_id) -> str:
+    """Set by auth when one session ends (signed out, ended from another device), for as long as its token may live."""
+    return f"session:{session_id}:closed"
+
+
 async def _token_state(user: "TokenPayload", check_role: bool) -> list:
     from dsystem.dependencies._settings import get_redis
 
@@ -165,17 +170,25 @@ async def _token_state(user: "TokenPayload", check_role: bool) -> list:
         pipe.get(user_revocation_key(user.user_id))
         pipe.zcard(active_sessions_key(user.user_id))
         pipe.zscore(active_sessions_key(user.user_id), user.session_id or "")
+        pipe.exists(closed_session_key(user.session_id or ""))
         if check_role:
             pipe.get(role_version_key(user.role_id))
         return await pipe.execute()
     except Exception:
-        return [None, 0, None, None]
+        return [None, 0, None, 0, None]
+
+
+def _session_revoked() -> HTTPException:
+    return HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        detail={"code": "token_revoked", "message": "Session revoked; please sign in again"},
+    )
 
 
 async def _enforce_token_state(user: "TokenPayload", issued_at) -> None:
     """Kill a stateless token early — fails OPEN when Redis is unavailable.
 
-    ``token_revoked``: the user's sessions were revoked after this token was minted.
+    ``token_revoked``: the user's sessions were revoked after this token was minted, or this one was closed.
     ``session_superseded``: the account's device limit evicted this session.
     ``token_stale``: the role's permission set changed; a refresh re-mints it.
     """
@@ -183,19 +196,20 @@ async def _enforce_token_state(user: "TokenPayload", issued_at) -> None:
 
     values = await _token_state(user, check_role)
     revoked_at, session_count, session_member = values[0], values[1], values[2]
-    live_role_version = values[3] if check_role else None
+    closed = bool(user.session_id and values[3])
+    live_role_version = values[4] if check_role else None
 
     if revoked_at is not None and issued_at is not None and int(issued_at) < int(revoked_at):
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "token_revoked", "message": "Session revoked; please sign in again"},
-        )
+        raise _session_revoked()
 
     if user.session_id and session_count and session_member is None:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             detail={"code": "session_superseded", "message": "Signed in on another device; this session was closed"},
         )
+
+    if closed:
+        raise _session_revoked()
 
     if live_role_version is not None and int(live_role_version) != int(user.role_version):
         raise HTTPException(

@@ -16,6 +16,7 @@
   "common.http_503": "Xizmat mavjud emas",
   "auth.unauthorized": "Token mavjud emas yoki noto'g'ri",
   "auth.forbidden": "Ruxsat yetarli emas",
+  "file.not_found": "Fayl topilmadi",
   "upload.file_too_large": "Fayl {max_mb} MB chegarasidan oshib ketdi",
   "upload.unsupported_media_type": "Qo'llab-quvvatlanmaydigan fayl turi: {content_type}",
   "validation.multiple_errors": "Tekshiruv xatoliklari",

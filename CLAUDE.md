@@ -37,6 +37,12 @@ per record kind in crm and operations).
 - `role_assignment.update` (2026-12-22) lets its holder give and change people's roles beyond their own grants — auth
   still refuses the Admin role and any role that manages roles; `user_info` (view/update) opens a person's information
   and files. The Admin and HR templates hold both.
+- An `Idempotency-Key` never keeps a `401` (2026-12-24): the client refreshes its session and repeats the request under
+  the same key. Nor a crash, nor a body that is not text.
+- `closed_session_key(sid)` (2026-12-24): auth sets it when one session ends, `get_current_user` refuses that session's
+  access token with `401 token_revoked`; without it the token lived on for up to half an hour.
+- A `*_file_id` a request names goes through `files.require_own_file` before it is saved (2026-12-24): reads answer it
+  as a signed URL, so an id taken as sent opened another organization's file.
 
 ## Verify
 

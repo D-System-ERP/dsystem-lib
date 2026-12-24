@@ -4,6 +4,9 @@ _jwt_secret: str | None = None
 _redis_url: str | None = None
 _redis_client = None
 
+_MAX_CONNECTIONS = 50
+_TIMEOUT_SECONDS = 5
+
 
 def set_jwt_secret(secret: str):
     global _jwt_secret
@@ -28,9 +31,18 @@ def _get_redis_url() -> str:
 
 
 async def get_redis():
+    """The process's one client. A caller past the last connection waits for one instead of failing: the token checks
+    read a failure as "nothing revoked", so a burst of requests let a revoked session through."""
     global _redis_client
     if _redis_client is None:
         import redis.asyncio as aioredis
 
-        _redis_client = aioredis.from_url(_get_redis_url(), decode_responses=True, max_connections=20)
+        pool = aioredis.BlockingConnectionPool.from_url(
+            _get_redis_url(),
+            decode_responses=True,
+            max_connections=_MAX_CONNECTIONS,
+            timeout=_TIMEOUT_SECONDS,
+            socket_connect_timeout=_TIMEOUT_SECONDS,
+        )
+        _redis_client = aioredis.Redis(connection_pool=pool)
     return _redis_client

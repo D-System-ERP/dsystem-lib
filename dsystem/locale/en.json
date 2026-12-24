@@ -16,6 +16,7 @@
   "common.http_503": "Service unavailable",
   "auth.unauthorized": "Missing or invalid access token",
   "auth.forbidden": "Insufficient permissions",
+  "file.not_found": "File not found",
   "upload.file_too_large": "File exceeds {max_mb} MB limit",
   "upload.unsupported_media_type": "Unsupported file type: {content_type}",
   "validation.multiple_errors": "Validation failed",

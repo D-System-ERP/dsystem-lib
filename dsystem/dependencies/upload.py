@@ -139,14 +139,29 @@ def _sniff(raw: bytes) -> str | None:
     return None
 
 
+_BYTE_ORDER_MARKS: tuple[tuple[bytes, str], ...] = (
+    (b"\xef\xbb\xbf", "utf-8"),
+    (b"\xff\xfe", "utf-16-le"),
+    (b"\xfe\xff", "utf-16-be"),
+)
+_MARKUP_TYPES: frozenset[str] = frozenset(
+    {"image/svg+xml", "text/html", "application/xhtml+xml", "text/xml", "application/xml"}
+)
+
+
 def _looks_like_markup(raw: bytes) -> bool:
-    return raw[:512].lstrip().lower().startswith(_MARKUP_PREFIXES)
+    head = raw[:1024]
+    for mark, encoding in _BYTE_ORDER_MARKS:
+        if head.startswith(mark):
+            head = head[len(mark) :].decode(encoding, errors="ignore").encode()
+            break
+    return head.lstrip().lower().startswith(_MARKUP_PREFIXES)
 
 
 def _resolve_mime(raw: bytes, declared: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> str:
     sniffed = _sniff(raw)
     if sniffed is None:
-        if _looks_like_markup(raw):
+        if declared.partition(";")[0].strip().lower() in _MARKUP_TYPES or _looks_like_markup(raw):
             raise HTTPException(415, "Markup and script uploads are not accepted")
         _check_mime(declared, exact, prefixes)
         return declared
