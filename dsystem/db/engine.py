@@ -26,6 +26,9 @@ def make_engine(
     return create_async_engine(
         database_url,
         echo=echo,
+        # Never write bound parameters to the logs, even when echo is on: statements carry password
+        # hashes, personal data and prices. SQLAlchemy prints a placeholder in their place.
+        hide_parameters=True,
         pool_size=pool_size,
         max_overflow=max_overflow,
         pool_timeout=pool_timeout,
