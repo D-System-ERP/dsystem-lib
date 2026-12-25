@@ -14,6 +14,7 @@ package name `dsystem`, exchange `dsystem.events`.
 | `dsystem.events.{outbox,consumer,envelope,schemas,user_sync,partner_sync,legal_entity_sync,replica_sync}` | transactional outbox + relay, DLQ consumer, envelope `{v, event_id, organization_id, occurred_at, actor_id, data}`, Pydantic payload contracts, replica consumers |
 | `dsystem.cache` | `cache_aside`, `cache_set`, `claim_once` (event dedupe) |
 | `dsystem.middleware` | `AuditMiddleware`, `IdempotencyMiddleware`, `CancelOnDisconnectMiddleware`, `RateLimitMiddleware` |
+| `dsystem.rate_counter` | `RateCounter`, `parse_windows` — how often something happened in a moving window, in Redis or, while it is away, per worker |
 | `dsystem.audit` | `Auditable` mixin → `audit.*` events |
 | `dsystem.money`, `dsystem.uom`, `dsystem.sequences`, `dsystem.schemas.values` | Decimal money, uom conversion, `next_code`, value objects |
 | `dsystem.health` | `/health/live`, `/health/ready` router |

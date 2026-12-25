@@ -4,6 +4,7 @@
   "common.conflict": "Konflikt holati",
   "common.internal_error": "Ichki server xatoligi",
   "common.upstream_unavailable": "{service} mavjud emas",
+  "common.too_many_requests": "So'rov juda ko'p. {retry_after} soniyadan keyin urinib ko'ring",
   "common.value_out_of_range": "Qiymat juda katta yoki juda uzun",
   "common.http_400": "Noto'g'ri so'rov",
   "common.http_401": "Token mavjud emas yoki noto'g'ri",

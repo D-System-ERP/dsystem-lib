@@ -5,13 +5,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
 from dsystem.context import AuditContext, AuditUser, set_audit_context
-
-
-def _get_client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+from dsystem.utils.client_address import client_address
 
 
 def _names(payload: dict) -> tuple[str | None, str | None]:
@@ -49,7 +43,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         # of letting a DB error blow up the request.
         ua = request.headers.get("user-agent")
         ctx = AuditContext(
-            ip_address=_get_client_ip(request),
+            ip_address=client_address(request),
             user_agent=(ua[:500] if ua else None),
             request_id=request_id,
         )

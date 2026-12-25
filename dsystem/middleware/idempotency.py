@@ -7,6 +7,7 @@ same key with a different body is refused (``422 idempotency.key_reused``).
 Keys are scoped to the caller's token (org + user) so tenants cannot collide.
 
 A ``401`` is never kept: the client refreshes its session and sends the same key again, and that attempt has to run.
+Nor is a ``429``: nothing was done, and the same key comes again once there is room.
 Nor is a body that is not text, a downloaded file, which the stored record could not give back as it was.
 """
 
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 HEADER = "Idempotency-Key"
 _METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _LOCK_TTL = 120
+_NEVER_KEPT = frozenset({401, 429})
 _KEY_REUSED = "idempotency.key_reused"
 _KEY_REUSED_MESSAGE = "Idempotency-Key was already used with a different payload"
 _IN_PROGRESS = "idempotency.in_progress"
@@ -56,7 +58,7 @@ def _caller_scope(request: Request) -> str:
 
 
 def _stored(response: Response, payload: bytes, body_hash: str) -> str | None:
-    if response.status_code == 401 or not 200 <= response.status_code < 500:
+    if response.status_code in _NEVER_KEPT or not 200 <= response.status_code < 500:
         return None
     try:
         body = payload.decode("utf-8")

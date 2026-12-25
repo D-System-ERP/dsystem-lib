@@ -9,7 +9,7 @@ service suites, not just `lib`'s.
 `_base_query` = org filter + soft delete), `schemas/` (AppSchema, values, file refs), `dependencies/`
 (`auth.py` JWT + `Requires` + role-version checks, `service_auth.py`, `guards.py` `or_404`/`check_version`),
 `events/` (publisher, consumer with DLQ, outbox relay, envelope, `schemas.py` contract registry,
-`replica_sync.py` + partner/legal-entity/user sync), `middleware/` (audit, idempotency, cancel-on-disconnect),
+`replica_sync.py` + partner/legal-entity/user sync), `middleware/` (audit, idempotency, rate limit, cancel-on-disconnect),
 `handlers.py` (error envelope + i18n), `i18n.py`, `observability.py` (Sentry + Prometheus), `storage.py` /
 `public_storage.py` (R2), `money.py`, `uom.py`, `sequences.py`, `permissions.py`, `role_templates.py`,
 `locale/` (the 31 generic keys every service copies), `chat.py` + `record_chat.py` (a record's notes as a chat:
@@ -41,6 +41,14 @@ per record kind in crm and operations).
   the same key. Nor a crash, nor a body that is not text.
 - `closed_session_key(sid)` (2026-12-24): auth sets it when one session ends, `get_current_user` refuses that session's
   access token with `401 token_revoked`; without it the token lived on for up to half an hour.
+- **Every request is counted** (2026-12-25, gofur; `middleware/rate_limit.py`, `rate_counter.py`). By **user** when the
+  token is ours, by address only without one: a whole office shares an address. Per service: 600 a minute and 6000 an
+  hour for a person, 300 / 3000 for an address, 30 / 300 for `.xlsx` and `.pdf`;
+  `RATE_LIMIT_USER|ADDRESS|FILES|ENABLED` in a service's `.env` change them. A path of its own goes in `rules` in
+  `app/main.py` (crm: `/push/`). It sits inside CORS and outside `IdempotencyMiddleware`, whose keys never keep a
+  `429`. A valid `X-Service-Secret` is not counted. Redis away, each worker counts for itself.
+- The caller's address is `utils/client_address.py`: the LAST of `X-Forwarded-For`. The first is what the caller wrote.
+- `RateCounter` counts on arrival and gives back (auth's sign-ins): a check before and a count after let a burst through.
 - A `*_file_id` a request names goes through `files.require_own_file` before it is saved (2026-12-24): reads answer it
   as a signed URL, so an id taken as sent opened another organization's file.
 - A null in a column that takes none is `422 validation.field_required` naming the column, and a number or a text a
