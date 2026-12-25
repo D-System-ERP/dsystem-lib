@@ -204,6 +204,20 @@ class NotificationCreatedV1(EventPayload):
     created_at: datetime | None = None
 
 
+class NotificationDecidedV1(EventPayload):
+    """`notification.decided` — what notifications about `target_id` asked for was answered (`accepted`, `rejected` or
+    `cancelled`): crm marks those sent before `at`. `title_keys` names which of the target's asks it answers, every one
+    when absent; `params` narrows them to one of several alike (a material release by its `release_code`)."""
+
+    organization_id: UUID
+    target_id: UUID
+    outcome: str
+    at: datetime
+    title_keys: list[str] | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+    actor_id: UUID | None = None
+
+
 class CurrencyRateUpdatedV1(EventPayload):
     organization_id: UUID
     code: str
@@ -762,6 +776,7 @@ CONTRACTS: dict[str, type[EventPayload]] = {
     "partner.updated": PartnerV1,
     "partner.deleted": PartnerDeletedV1,
     "notification.created": NotificationCreatedV1,
+    "notification.decided": NotificationDecidedV1,
     "currency_rate.updated": CurrencyRateUpdatedV1,
     "payment_term.updated": PaymentTermUpdatedV1,
     "product.created": ProductV1,

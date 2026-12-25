@@ -151,3 +151,17 @@ def test_project_events_carry_the_project_and_its_step_or_status():
         {"organization_id": str(uuid4()), "project_id": str(uuid4()), "status": "lost"}
     )
     assert status.previous_status is None
+
+
+def test_a_decided_notification_names_its_target_and_outcome():
+    target = uuid4()
+    payload = validate_payload(
+        "notification.decided",
+        {
+            "organization_id": str(uuid4()),
+            "target_id": str(target),
+            "outcome": "accepted",
+            "at": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    assert payload.target_id == target and payload.title_keys is None and payload.params == {}

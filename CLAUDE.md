@@ -54,6 +54,8 @@ per record kind in crm and operations).
 - A null in a column that takes none is `422 validation.field_required` naming the column, and a number or a text a
   column cannot hold, sent in a save, is `422 common.value_out_of_range` (2026-12-24): both were a `500`. A read that
   overflows stays a `500`: that is ours. `handlers.py`, `integrity_exception_handler` / `database_exception_handler`.
+- `notification.decided` (2026-12-25, gofur: an accepted request turns green): a service says what its notifications
+  asked for was answered — by `target_id`, not by the notification's id, which no producer keeps. crm alone reads it.
 
 ## Verify
 
