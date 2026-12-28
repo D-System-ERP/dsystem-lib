@@ -164,6 +164,15 @@ def test_kto_sees_only_the_purchase_documents_that_ask_them_and_buyers_add_produ
     assert template_grants(TEMPLATES["Purchase"])[("product", "create")] == ("all", None)
 
 
+def test_buyers_change_every_partner_and_delete_only_their_own():
+    purchase = template_grants(TEMPLATES["Purchase"])
+    assert purchase[("partner", "update")] == ("all", None)
+    assert purchase[("partner", "delete")] == ("own", None)
+    assert purchase[("bank_account", "update")] == ("own", None)
+    assert purchase[("payment_term", "update")] == ("own", None)
+    assert template_grants(TEMPLATES["Sales"])[("partner", "update")] == ("own", None)
+
+
 def test_every_role_kind_is_cut_from_a_template():
     assert set(ROLE_KINDS.values()) <= set(TEMPLATES)
     assert "Loader" not in ROLE_KINDS.values()
@@ -212,7 +221,10 @@ def test_taxes_discounts_terms_stages_and_ai_are_grants_of_their_own():
 
 
 def test_every_template_holds_the_new_grants_as_it_held_their_parent():
+    widened_since = {("Purchase", "payment_term", "update")}
     for name, template in TEMPLATES.items():
         for child, parent in SPLIT_2026_12_11.items():
             for action in actions_for(child):
+                if (name, child, action) in widened_since:
+                    continue
                 assert template.get(f"{child}.{action}") == template.get(f"{parent}.{action}"), (name, child, action)

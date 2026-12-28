@@ -80,6 +80,9 @@ PURCHASE: Final[dict[str, Grant]] = {
     **_full("partner", "bank_account", "activity", "task", scope="own"),
     **_view("partner", "activity", "board", "task", "notification", "contract"),
     **{"partner.create": "all", "activity.create": "all", "task.create": "all"},
+    # A buyer changes every partner, a colleague's too; deletes only their own (2026-12-28, the owner: «zakup rolidagi
+    # odam kontragentni faqat ozi qoshganini emas qolganlar qoshganini ham ozgartirolishi kerak»).
+    "partner.update": "all",
     # A buyer runs the whole purchase flow (2026-11-05, the owner).
     **_full("purchase"),
     # A receipt's invoice is a `sale` document at the `invoice` stage (operations `RESOURCE_BY_KIND`): the buyer
