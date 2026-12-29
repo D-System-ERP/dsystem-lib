@@ -80,6 +80,7 @@ RESOURCES: Final[tuple[str, ...]] = (
     "legal_entity",
     "settings",
     "ai_settings",
+    "mcp",
     "lookup",
     "audit",
 )
@@ -104,6 +105,9 @@ RESOURCE_ACTIONS: Final[dict[str, tuple[str, ...]]] = {
     "tax": ("view", "update"),
     "discount": ("view", "update"),
     "ai_settings": ("view", "update"),
+    # A person's own Claude, connected over MCP (2026-12-29, gofur: «har bir user o'z rolidagi permissionlardan kelib
+    # chiqib actionlar qiloladigan»): `view` lets it read, `update` write too — within the role's other grants.
+    "mcp": ("view", "update"),
     "user_info": ("view", "update"),
     "role_assignment": ("update",),
 }
@@ -215,6 +219,7 @@ GROUPS: Final[list[dict]] = [
             {"key": "legal_entity", "label": "Legal Entities"},
             {"key": "settings", "label": "Settings"},
             {"key": "ai_settings", "label": "AI Settings"},
+            {"key": "mcp", "label": "Claude (MCP)"},
             {"key": "lookup", "label": "Lookups"},
             {"key": "audit", "label": "Audit"},
         ],

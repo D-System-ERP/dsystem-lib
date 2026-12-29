@@ -37,6 +37,8 @@ per record kind in crm and operations).
 - `role_assignment.update` (2026-12-22) lets its holder give and change people's roles beyond their own grants — auth
   still refuses the Admin role and any role that manages roles; `user_info` (view/update) opens a person's information
   and files. The Admin and HR templates hold both.
+- `mcp` (2026-12-29) is a person's own Claude connected over MCP: `view` reads, `update` writes, always within the role's
+  other grants. Every template holds both; the company's switch is auth's (`settings.mcp_enabled`), off by default.
 - The Purchase template changes every partner (`partner.update: all`, 2026-12-28, the owner), and deletes one, writes
   its bank accounts and changes payment terms only as `own`. A template change reaches existing roles only through an
   auth migration (`5d6e7f8a9b0c`).

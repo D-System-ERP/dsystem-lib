@@ -294,7 +294,11 @@ KTO: Final[dict[str, str]] = {
     "team.view": "all",
 }
 
-TEMPLATES: Final[dict[str, dict[str, Grant]]] = {
+# Everybody may connect their own Claude (2026-12-29, gofur): it does what the role allows and nothing more, and only in a
+# company that switched MCP on. A role loses it, or keeps reading only, in the role's own table.
+_MCP: Final[dict[str, Grant]] = _full("mcp")
+
+_TEMPLATES: Final[dict[str, dict[str, Grant]]] = {
     "Admin": ADMIN,
     "Sales": SALES,
     "Purchase": PURCHASE,
@@ -305,6 +309,7 @@ TEMPLATES: Final[dict[str, dict[str, Grant]]] = {
     "HR": HR,
     "KTO": KTO,
 }
+TEMPLATES: Final[dict[str, dict[str, Grant]]] = {name: {**grants, **_MCP} for name, grants in _TEMPLATES.items()}
 
 # A static role's kind and the template its grants are cut from (2026-11-04, the owner: a role is one of these, or
 # its own — a role with no kind keeps the grants it is given).

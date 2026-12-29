@@ -142,6 +142,7 @@ def test_kto_keeps_specifications_stock_catalogue_and_projects_only():
         "discount",
         "project",
         "business_process",
+        "mcp",
         "project_price",
         "packaging",
         "uom",
